@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>React Studio Pro</title>
+    <style>
+        :root {
+            --primary: #00ff00;
+            --bg: #050505;
+            --panel: #111;
+        }
+
+        body, html {
+            margin: 0; padding: 0;
+            height: 100%; width: 100%;
+            background: var(--bg);
+            color: white;
+            font-family: 'Segoe UI', sans-serif;
+            overflow: hidden;
+        }
+
+        /* Layout Principal */
+        .app-container {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+
+        /* Área do Vídeo */
+        #video-viewport {
+            flex: 1;
+            position: relative;
+            background: #000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #player {
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Webcam Flutuante (Desktop) */
+        .webcam-container {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            width: 240px;
+            height: 180px;
+            border: 3px solid var(--primary);
+            background: #222;
+            z-index: 999;
+            box-shadow: 0 0 20px rgba(0,255,0,0.3);
+            overflow: hidden;
+        }
+
+        #webcam {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transform: scaleX(-1); /* Espelhado */
+        }
+
+        /* Painel de Controlo */
+        .controls {
+            background: var(--panel);
+            padding: 15px;
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            align-items: center;
+            border-top: 1px solid #333;
+            flex-wrap: wrap;
+        }
+
+        input {
+            padding: 12px;
+            border-radius: 5px;
+            border: 1px solid #444;
+            background: #1a1a1a;
+            color: white;
+            width: 300px;
+        }
+
+        button {
+            padding: 12px 20px;
+            border-radius: 5px;
+            border: none;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .btn-load { background: #555; color: white; }
+        .btn-action { background: var(--primary); color: black; min-width: 120px; }
+        button:hover { opacity: 0.8; transform: scale(1.05); }
+
+        /* Responsividade para Telemóvel */
+        @media (max-width: 768px) {
+            #video-viewport { flex-direction: column; }
+            #player { height: 40%; }
+            .webcam-container {
+                position: relative;
+                top: 0; left: 0;
+                width: 100%;
+                height: 40%;
+                border: none;
+                border-top: 2px solid var(--primary);
+            }
+            input { width: 100%; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <div id="video-viewport">
+        <div id="player"></div>
+        
+        <div class="webcam-container">
+            <video id="webcam" autoplay playsinline muted></video>
+        </div>
+    </div>
+
+    <div class="controls">
+        <input type="text" id="urlInput" placeholder="Cole o link do YouTube aqui...">
+        <button class="btn-load" onclick="loadVideo()">CARREGAR VÍDEO</button>
+        <button class="btn-action" id="playPauseBtn" onclick="togglePlay()">PLAY / PAUSE</button>
+    </div>
+</div>
+
+<script src="https://www.youtube.com/iframe_api"></script>
+<script>
+    let player;
+    let btn = document.getElementById('playPauseBtn');
+
+    // 1. Ligar a Câmara automaticamente
+    async function initCamera() {
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+            document.getElementById('webcam').srcObject = stream;
+        } catch (err) {
+            alert("Aviso: Para a câmara funcionar, deves abrir este ficheiro num servidor (Live Server) ou site HTTPS. Erro: " + err.name);
+        }
+    }
+    initCamera();
+
+    // 2. Lógica do YouTube
+    function loadVideo() {
+        const url = document.getElementById('urlInput').value;
+        const id = extractId(url);
+        if (!id) return alert("Link inválido!");
+
+        if (player) {
+            player.loadVideoById(id);
+        } else {
+            player = new YT.Player('player', {
+                videoId: id,
+                playerVars: { 'autoplay': 1, 'modestbranding': 1, 'rel': 0 },
+                events: { 'onStateChange': updateButton }
+            });
+        }
+    }
+
+    function togglePlay() {
+        if (!player) return;
+        const state = player.getPlayerState();
+        state === 1 ? player.pauseVideo() : player.playVideo();
+    }
+
+    function updateButton(e) {
+        if (e.data === 1) {
+            btn.innerText = "PAUSAR";
+            btn.style.background = "#ff4444";
+            btn.style.color = "white";
+        } else {
+            btn.innerText = "DAR PLAY";
+            btn.style.background = "#00ff00";
+            btn.style.color = "black";
+        }
+    }
+
+    function extractId(url) {
+        const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=)([^#\&\?]*).*/;
+        const match = url.match(regExp);
+        return (match && match[2].length === 11) ? match[2] : null;
+    }
+</script>
+
+</body>
+</html>
